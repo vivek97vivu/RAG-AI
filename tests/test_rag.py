@@ -1,5 +1,5 @@
 """
-Unit tests for RAG-AI system components.
+Unit tests for RAG-AI system components, Dataset Score Sheet, and Fine-Tuning Evaluator.
 """
 
 import pytest
@@ -12,6 +12,9 @@ from rag_ai import (
     Guardrails,
     Evaluator,
     RAGPipeline,
+    DatasetScoreSheet,
+    TestCase,
+    FineTuningEvaluator,
 )
 
 
@@ -76,3 +79,30 @@ def test_full_pipeline():
     assert len(res["contexts"]) > 0
     assert res["evaluation"] is not None
     assert res["trace"] is not None
+
+
+def test_dataset_score_sheet():
+    pipeline = RAGPipeline()
+    doc = DocumentLoader.load_from_text("Transformers use self-attention mechanisms.", doc_id="tf.txt")
+    pipeline.ingest_documents([doc])
+
+    tc = TestCase(test_id="TC-1", query="What do transformers use?", relevant_doc_ids=["tf.txt"])
+    score_sheet = DatasetScoreSheet(pipeline)
+    summary = score_sheet.evaluate_dataset([tc])
+
+    assert summary["total_test_cases"] == 1
+    assert "mAP" in summary
+    assert "MRR" in summary
+    assert summary["mAP"] >= 0.0
+
+
+def test_fine_tuning_evaluator():
+    ft_eval = FineTuningEvaluator()
+    scorecard = ft_eval.generate_benchmark_scorecard()
+
+    assert len(scorecard) == 4
+    methods = [s["Method"] for s in scorecard]
+    assert "LoRA" in methods
+    assert "QLoRA (4-bit)" in methods
+    assert "Full Fine-Tuning" in methods
+    assert "DPO (Direct Preference Opt)" in methods
