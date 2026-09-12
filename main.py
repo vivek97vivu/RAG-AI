@@ -10,7 +10,12 @@ def main():
     print("       RAG-AI: Modular RAG with Observability & Evaluation    ")
     print("=" * 60)
 
-    # 1. Initialize Config & Pipeline
+    # 1. Initialize Config & Feature Registry
+    features = Config.load_features("features.toml")
+    if features:
+        feat_list = list(features.get("features", {}).keys())
+        print(f"\n[Feature Registry] Loaded {len(feat_list)} features from features.toml")
+
     config = Config(chunk_size=300, chunk_overlap=30, top_k=2)
     pipeline = RAGPipeline(config=config)
 
