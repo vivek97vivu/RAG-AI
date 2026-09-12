@@ -8,6 +8,113 @@
 
 ---
 
+## 📐 Architecture & System Flowcharts
+
+### 1. Overall System Architecture & Data Flow
+
+```mermaid
+flowchart TD
+    subgraph DataIngestion ["1. Data Ingestion & Indexing"]
+        RawDocs["Raw Documents (PDF, TXT, MD)"] --> Loader["DocumentLoader"]
+        Loader --> Splitter["RecursiveTextSplitter"]
+        Splitter --> VectorStore["In-Memory VectorStore (TF-IDF & Cosine Sim)"]
+    end
+
+    subgraph QueryExecution ["2. Query Execution & Security"]
+        UserQuery["User Query Input"] --> InputGuard["Input Guardrails"]
+        InputGuard -->|"Passed"| Retriever["Vector Search Retrieval (Top-K)"]
+        InputGuard -->|"Blocked"| BlockedResp["Security Warning Response"]
+        VectorStore -.->|"Relevant Contexts"| Retriever
+        Retriever --> Generator["LLM Response Synthesis Engine"]
+        Generator --> OutputGuard["Output Guardrails (PII Masking)"]
+    end
+
+    subgraph EvaluationObservability ["3. Observability & Evaluation"]
+        Generator -.-> Tracer["Span-Based Tracer (Latency & Tokens)"]
+        OutputGuard --> Evaluator["LLM-as-a-Judge Evaluator"]
+        Evaluator --> Metrics["Metrics: Faithfulness, Relevance, Hallucination"]
+    end
+```
+
+---
+
+### 2. Exploded Component Diagram
+
+```mermaid
+graph TB
+    subgraph CoreEngine ["rag_ai Package (Lightweight RAG Engine)"]
+        config_py["config.py - Configuration"]
+        doc_py["document_loader.py - Text Splitter & Loaders"]
+        vec_py["vector_store.py - Indexing & Cosine Sim"]
+        pipe_py["rag_pipeline.py - Pipeline Orchestrator"]
+        trc_py["tracer.py - Span Observability Engine"]
+        eval_py["evaluator.py - Metric Calculations"]
+        grd_py["guardrails.py - Security Rules"]
+
+        pipe_py --> doc_py
+        pipe_py --> vec_py
+        pipe_py --> trc_py
+        pipe_py --> eval_py
+        pipe_py --> grd_py
+    end
+
+    subgraph CatalystSuite ["ragaai_catalyst Package (Enterprise LLMOps)"]
+        cat_tracer["tracers/ - OpenTelemetry & Framework Callbacks"]
+        cat_eval["evaluation.py - Enterprise Metrics Engine"]
+        cat_synth["synthetic_data_generation.py - Q&A Pair Generator"]
+        cat_guard["guardrails_manager.py - Real-Time Policy Guard"]
+        cat_pm["prompt_manager.py - Prompt Versioning"]
+        cat_ds["dataset.py - Dataset Management"]
+    end
+
+    App["main.py Demonstration Application"] --> CoreEngine
+    App -.-> CatalystSuite
+```
+
+---
+
+### 3. Execution Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Pipeline as RAGPipeline
+    participant Guard as Guardrails
+    participant VectorDB as VectorStore
+    participant LLM as LLM Engine
+    participant Eval as Evaluator
+    participant Trace as Tracer
+
+    User->>Pipeline: query("What is RAG?")
+    Pipeline->>Trace: start_span("InputGuardrail")
+    Pipeline->>Guard: check_input(query)
+    Guard-->>Pipeline: GuardrailResult(passed=True)
+    Pipeline->>Trace: end_span("InputGuardrail", status="OK")
+
+    Pipeline->>Trace: start_span("Retrieval")
+    Pipeline->>VectorDB: similarity_search(query, top_k=2)
+    VectorDB-->>Pipeline: [retrieved_chunks]
+    Pipeline->>Trace: end_span("Retrieval", status="OK")
+
+    Pipeline->>Trace: start_span("Generation")
+    Pipeline->>LLM: generate_response(query, contexts)
+    LLM-->>Pipeline: raw_response_text
+    Pipeline->>Trace: end_span("Generation", status="OK")
+
+    Pipeline->>Guard: check_output(raw_response_text)
+    Guard-->>Pipeline: sanitized_text
+
+    Pipeline->>Trace: start_span("Evaluation")
+    Pipeline->>Eval: evaluate_all(query, response, contexts)
+    Eval-->>Pipeline: EvaluationReport(faithfulness, relevance, hallucination)
+    Pipeline->>Trace: end_span("Evaluation", status="OK")
+
+    Pipeline-->>User: {response, contexts, evaluation, trace}
+```
+
+---
+
 ## 🌟 Key Features
 
 ### 1. Custom Lightweight RAG Engine (`rag_ai`)
