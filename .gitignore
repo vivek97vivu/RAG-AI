@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+
+# RAG Vector Store & Temp Data
+.chroma_db/
+*.db
+*.sqlite3
+.vector_store_cache/
+*.log
+
+# IDE & OS
+.DS_Store
+.vscode/
+.idea/
+
+# Large downloaded folder archive
+RagaAI-Catalyst-main/
